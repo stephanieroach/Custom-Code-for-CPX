@@ -1,0 +1,21 @@
+CREATE TRIGGER CPX_DRIVERPAY_HOLD_MISSING_POD 
+AFTER UPDATE ON DRIVERPAY
+FOR EACH ROW 
+BEGIN ATOMIC 
+    UPDATE DRIVERPAY D
+    SET PMT_STATE = 'H',USER1 = 'HOLD DUE TO MISSING POD',PAY_OVERRIDDEN = 'True'
+ WHERE PMT_STATE IN ('A','U') AND exists (select t.delivery_punit,bill_number,t.delivery_trip
+ from tlorder t
+ join punit p on p.unit_id = t.delivery_punit
+ where current_status not in ('CANCL','QUOTE')
+ and t.delivery_punit is not null
+ AND T.DELIVERY_DRIVER = D.DRIVER_ID
+ and t.extra_stops <> 'Child'
+ and t.bill_number not like '%R'
+ and t.delivery_trip <> 0
+AND t.delivery_trip = D.TRIP_NUMBER
+ and exists (select * from odrstat where order_id = t.detail_line_id and status_code in ('DEPCONS','COMPLETE') and zone_id = t.end_zone and changed < current_timestamp - 48 HOURS AND CHANGED > '2026-02-15-23.59.59' )
+ and not exists(select * from list_checkin_audit where bill_number = t.bill_number and document_type = 11)
+ and t.commodity not in ('EMPTY','BOBTAIL','SHUNT','YARDCHECK','DEAD','DUN','DUNN')
+ and t.delivery_punit not in ('5029', '13D183')); 
+END
