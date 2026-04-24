@@ -1,0 +1,6 @@
+create view CPX_SYNERGIZE_EMAILS as SELECT pt.unit_id,email,owner,v.name FROM 
+PHONECONT C 
+INNER JOIN PHONE P ON P.PHONEID=C.PHONEID
+join vendor v on p.vendorid = v.vendor_id
+join punit pt on pt.owner = v.vendor_id
+WHERE CONT_NAME = 'MISSING POD NOTIFY'@
