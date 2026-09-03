@@ -1,0 +1,42 @@
+CREATE  TRIGGER CPX_RECORD_VENDOR_NAME_CHANGE
+AFTER UPDATE OF
+  NAME 
+ON VENDOR
+REFERENCING OLD AS O NEW AS N
+FOR EACH ROW
+MODE DB2SQL
+BEGIN ATOMIC
+  DECLARE vDATE TIMESTAMP;
+  DECLARE VUSER_id VARCHAR (128);
+  DECLARE vNEWTAID INTEGER;
+  DECLARE vGEN_TA_ID VARCHAR(128) DEFAULT 'GEN_TA_ID';
+  DECLARE vBLANK_STR VARCHAR(40); 
+  FOR C1 AS 
+    SELECT DISTINCT VENDOR_ID FROM VENDOR WHERE VENDOR_ID = N.VENDOR_ID
+    and n.NAME <> O.NAME
+  DO
+    SET vDATE = CURRENT TIMESTAMP;
+    SET vUSER_ID = (SELECT USER FROM DUAL);
+     CALL GEN_ID(vGEN_TA_ID, vNEWTAID);
+   INSERT INTO trans_audit (
+    TA_ID,
+  ta_key_value,
+         ta_table_changed,
+         TA_FIELD_CHANGED,
+  ta_old_field_value,
+  ta_new_field_value,
+          ta_date_changed,
+          ta_user_who_changed
+          )
+ VALUES (
+     vNEWTAID,
+     n.vendor_id,
+     'VENDOR',
+     'VENDOR_NAME_CHANGE',
+     o.NAME,
+     n.NAME,
+     n.modified_DATE,
+     vuser_id
+     );
+  END FOR;
+END

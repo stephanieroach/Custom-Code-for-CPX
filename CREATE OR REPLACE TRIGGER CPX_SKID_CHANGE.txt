@@ -1,0 +1,44 @@
+CREATE OR REPLACE TRIGGER CPX_SKID_CHANGE
+AFTER UPDATE OF
+   PIECES
+ON TLDTL
+REFERENCING OLD AS O NEW AS N
+FOR EACH ROW
+MODE DB2SQL
+BEGIN ATOMIC
+  DECLARE vDATE TIMESTAMP;
+  DECLARE VUSER_id VARCHAR (128);
+  DECLARE vNEWTAID INTEGER;
+  DECLARE vGEN_TA_ID VARCHAR(128) DEFAULT 'GEN_TA_ID';
+  DECLARE vBLANK_STR VARCHAR(40); 
+  FOR C1 AS 
+    SELECT DISTINCT temperature FROM tldtl WHERE temperature = N.pieces
+    and n.pieces <> o.pieces
+  DO
+    SET vDATE = CURRENT TIMESTAMP;
+    SET vUSER_ID = (SELECT USER FROM DUAL);
+     CALL GEN_ID(vGEN_TA_ID, vNEWTAID);
+   INSERT INTO trans_audit (
+    TA_ID,
+                ta_key_value,
+         ta_table_changed,
+         TA_FIELD_CHANGED,
+                TA_OLD_FIELD_DOUBLE,
+                TA_NEW_FIELD_DOUBLE,
+          ta_date_changed,
+          ta_user_who_changed
+          )
+                VALUES (
+     vNEWTAID,
+     o.order_id,
+     'TLDTL',
+     'PIECES',
+     o.PIECES,
+     n.PIECES,
+     n.row_timestamp,
+     vuser_id
+     );
+  END FOR;
+END
+
+

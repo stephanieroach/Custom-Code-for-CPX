@@ -1,0 +1,35 @@
+CREATE OR REPLACE PROCEDURE CPX_DRIVERPAY_HOLD_MISSING_POD()
+----   IN iPAY_ID INTEGER)
+LANGUAGE SQL
+SPECIFIC SP_CPX_DRIVERPAY_HOLD_MISSING_POD
+BEGIN
+    UPDATE DRIVERPAY D
+    SET PMT_STATE = 'H',USER4 = 'HOLD DUE TO MISSING POD',PAY_OVERRIDDEN = 'True'
+ WHERE PMT_STATE IN ('A')  and leg_date >  '2026-07-25-23.59.59'  AND exists (select *
+ from tlorder t
+ join punit p on p.unit_id = t.delivery_punit
+ where current_status not in ('CANCL','QUOTE')
+ and t.delivery_punit is not null
+ and t.delivery_punit = d.punit
+ --AND T.DELIVERY_DRIVER = D.DRIVER_ID
+ --and t.extra_stops <> 'Child'
+ and t.bill_number not like '%R'
+ and t.delivery_trip <> 0
+AND t.delivery_trip = D.TRIP_NUMBER
+
+ and exists (select * from odrstat where order_id = t.detail_line_id and status_code in ('DEPCONS','COMPLETE') and zone_id = t.end_zone  and changed < current_timestamp - 72 hours ) -----CHECK WITH NELSON ON TIME CONSTRAINTS BEFORE GO LIVE FOR ALL DRIVERS
+and  (not exists (select * from list_checkin_audit where bill_number = t.bill_number and document_type = 11)
+or (t.created_time > '2026-07-06-23.59.59' and exists (SELECT * FROM CHECK_LIST_VW WHERE LIST_CODE=t.detail_line_id AND LIST_TYPE='F' and is_complete = 'False' and item_descr = 'Synergize POD')  or exists (SELECT * FROM CHECK_LIST_VW WHERE LIST_CODE=t.detail_line_id AND LIST_TYPE='F' and is_complete = 'False' and item_descr = 'Synergize POD NR')  )
+)
+
+ and t.commodity not in ('EMPTY','BOBTAIL','SHUNT','YARDCHECK','DEAD','DUN','DUNN')
+ and t.delivery_punit not in  ('5029', '13D183','13H042','13H043','13D182','5051')
+and t.delivery_punit not like '13%'
+and t.customer <> '2209'
+ and t.deliver_by_end > '2026-07-06' -----CHECK WITH NELSON ON TIME CONSTRAINTS BEFORE GO LIVE FOR ALL DRIVERS
+----and (t.delivery_punit = '2545'  or t.delivery_punit in ('1549','1554','1546','1504') and t.end_zone <> 'COST557') ---or t.delivery_punit like '15%')
+and not exists (select * from driverpay where trip_number = t.delivery_trip and punit = t.delivery_punit and user4 = 'RELEASE')
+AND 
+T.DELIVERY_TRIP NOT IN (5054444,5054446,5055735,5055736,5055737,5055738,5056959,5056960,5056961,5056962,5058622,5058623,5058625,5060649,5060650,5060651,5060652,5079158,5079756,5073856,5073887,5074481,
+5074625,5075244,5075295,5075530,5075786,5075789,5075972,5075973,5076502,5076904,5077197,5078085,5078532,5078097,5079067,5079226,5079768,5081054,5081469));
+END@

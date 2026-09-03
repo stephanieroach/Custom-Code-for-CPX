@@ -1,0 +1,19 @@
+CREATE OR REPLACE PROCEDURE CPX_CUSTOM_DP_APPROVAL()
+ --  IN iPAY_ID INTEGER)
+LANGUAGE SQL
+SPECIFIC SP_CPX_CUSTOM_DP_APPROVAL
+BEGIN
+   UPDATE DRIVERPAY SET PMT_STATE = 'A',USER4 = 'RELEASE',row_timestamp = current_timestamp WHERE PAY_ID in (SELECT PAY_ID FROM  DRIVERPAY D
+ WHERE PMT_STATE IN ('H')  and user4 = 'HOLD DUE TO MISSING POD' and leg_date >  '2026-07-25-23.59.59' 
+ and (d.USER1 = 'HOLD DUE TO MISSING POD' or d. user4 = 'HOLD DUE TO MISSING POD' )
+ and  (exists(select * from list_checkin_audit lc join tlorder t on t.bill_number = lc.bill_number where lc.bill_number = t.bill_number and t.delivery_trip = d.trip_number and lc.document_type = 11)
+ or  EXISTS (SELECT * FROM CHECK_LIST_VW lc join tlorder t on  lc.LIST_CODE=T.DETAIL_LINE_ID WHERE lc.LIST_CODE=T.DETAIL_LINE_ID and t.delivery_trip = d.trip_number
+AND LIST_TYPE='F'
+AND IS_COMPLETE = 'True' and item_descr = 'Synergize POD')
+or  EXISTS (SELECT * FROM CHECK_LIST_VW lc join tlorder t on  lc.LIST_CODE=T.DETAIL_LINE_ID WHERE LIST_CODE=T.DETAIL_LINE_ID and t.delivery_trip = d.trip_number
+AND LIST_TYPE='F'
+AND IS_COMPLETE = 'True' and item_descr = 'Synergize POD NR'))
+and exists(select * from trip where trip_number = d.trip_number and status = 'COMPLETE')); 
+--   CALL UPDATE_DRIVERPAY_GL(PAY_ID);
+
+END@
